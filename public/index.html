@@ -1,0 +1,646 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>画面コーチ — GPT-Live-1.2 画面共有</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif; background: var(--bg); color: var(--text); }
+  .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .announceOnly { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
+  .status { font-size: .84rem; color: var(--muted); min-height: 1.3em; margin: 6px 0 0; }
+  .meter { font-variant-numeric: tabular-nums; font-size: .82rem; }
+  .small { font-size: .75rem; color: var(--muted); margin: 4px 0 0; line-height: 1.5; }
+  .hidden { display: none !important; }
+  details { margin-top: 8px; font-size: .84rem; }
+  details > div { margin-top: 8px; }
+
+  /* ---- 画面の舞台 ---- */
+  .stage { position: relative; background: #000; border-radius: 10px; aspect-ratio: 16 / 9; overflow: hidden; }
+  .stage video { width: 100%; height: 100%; object-fit: contain; }
+  .stage .off { position: absolute; inset: 0; display: grid; place-items: center; color: #bbb; font-size: .92rem; text-align: center; padding: 1.2em; line-height: 1.7; }
+  .chips { position: absolute; top: 8px; left: 8px; right: 8px; display: flex; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+  .chip { background: rgba(0,0,0,.6); color: #fff; font-size: .75rem; padding: 3px 9px; border-radius: 999px; }
+  .chip.live { background: var(--danger); }
+  .chip.paused { background: #555; }
+  .chip.quiet { background: #5a5ad6; }
+  .chip.rec { background: #b00020; }
+  .chip.timer { background: rgba(0,0,0,.72); font-variant-numeric: tabular-nums; }
+  .chip.state[data-s="speaking"] { background: #10a37f; }
+  .chip.state[data-s="listening"] { background: #2f7ae5; }
+  .chip.state[data-s="searching"] { background: #b07c00; }
+  .chip.state[data-s="standby"] { background: #666; }
+  .searching { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); background: rgba(0,0,0,.65); color: #fff;
+               padding: 8px 14px; border-radius: 12px; font-size: .9rem; display: none; }
+  .searching.show { display: block; }
+  .searching::before, .mini .msearch::before { content: ""; display: inline-block; width: .8em; height: .8em; margin-right: .5em; border-radius: 50%;
+                       border: 2px solid currentColor; border-right-color: transparent; animation: spin 1s linear infinite; vertical-align: -1px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .caption { position: absolute; left: 8px; right: 8px; background: rgba(0,0,0,.66); color: #fff; line-height: 1.5;
+             padding: 6px 10px; border-radius: 8px; display: none; cursor: pointer; }
+  .caption.show { display: block; }
+  .caption.pos-bottom { bottom: 8px; }
+  .caption.pos-top { top: 40px; }
+  .caption.size-s { font-size: .82rem; } .caption.size-m { font-size: 1rem; } .caption.size-l { font-size: 1.25rem; }
+  .warnbar { position: absolute; left: 8px; right: 8px; top: 40px; background: var(--warn); color: #000; font-size: .86rem;
+             padding: 6px 10px; border-radius: 8px; display: none; }
+  .warnbar.show { display: block; }
+
+  /* ---- 文字起こし ---- */
+  #transcript { height: 42vh; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; padding-right: 4px; }
+  .bubble { max-width: 90%; padding: 8px 10px; border-radius: 10px; line-height: 1.55; white-space: pre-wrap; word-break: break-word; }
+  .bubble small { display: block; font-size: .68rem; color: var(--muted); margin-bottom: 2px; }
+  .you { align-self: flex-end; background: var(--you); }
+  .ai { align-self: flex-start; background: var(--ai); }
+  .note { align-self: center; font-size: .72rem; color: var(--muted); }
+  #diaryText { white-space: pre-wrap; line-height: 1.6; background: var(--bg); padding: 8px; border-radius: 8px; max-height: 40vh; overflow: auto; }
+  #savedList { font-size: .75rem; color: var(--muted); margin: 6px 0 0; padding-left: 1.2em; max-height: 9em; overflow: auto; }
+  #log { max-height: 30vh; overflow: auto; font-family: ui-monospace, monospace; font-size: .7rem; white-space: pre-wrap; }
+
+  /* ---- 小窓（Document Picture-in-Picture）。ふだんは隠しておき、小窓に移したときだけ出す ---- */
+  #miniHome { display: none; }
+  .mini { font-size: .9rem; padding: 8px; display: flex; flex-direction: column; gap: 6px; height: 100vh; }
+  .mini .mstate { font-size: .75rem; color: var(--muted); }
+  .mini .mcap { flex: 1; overflow-y: auto; line-height: 1.5; background: var(--ai); border-radius: 8px; padding: 6px 8px; }
+  .mini .msearch { font-size: .78rem; color: var(--muted); }
+  .mini .row { margin: 0; flex-wrap: nowrap; }
+  .mini button { padding: 7px 8px; font-size: .82rem; flex: 1; white-space: nowrap; }
+  body.pip { margin: 0; background: var(--panel); }
+</style>
+<link rel="icon" href="/brand.svg">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/studio.css">
+<link rel="stylesheet" href="/interface.css">
+</head>
+<body class="studio">
+<a href="#content" class="skip">本文へ移動</a>
+<header><div class="bar-inner"><h1>画面コーチ</h1>
+<nav id="studioNav" aria-label="通話画面内の移動">
+<button data-jump="stageWrap">通話</button>
+<button data-jump="settings">設定</button>
+<button data-jump="records">記録</button>
+<button data-jump="transcript">文字起こし</button>
+</nav>
+<a href="/history" target="_blank" rel="noopener"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5v5h5M3 10a9 9 0 1 1 2 8M12 7v5l3 2"/></svg>作業履歴・手順書 ↗</a><div class="utilities">
+<button id="appearance" aria-haspopup="dialog" aria-label="表示設定とキーボード操作" title="表示設定とキーボード操作"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/></svg><span>表示設定</span></button></div></div></header>
+<div id="liveBar" hidden>
+  <span id="liveSource"></span>
+  <span id="monitorWarning" role="alert" hidden>画面全体に通知や他のアプリも映ります</span>
+  <button id="emergencyStop" class="danger" hidden>映像・録画を停止</button>
+  <span class="announceOnly" id="micAnnouncement" role="status"></span>
+  <button id="mute" disabled>マイクをミュート</button>
+  <meter id="inputLevel" aria-label="マイク入力レベル" min="0" max="1" value="0"></meter>
+  <span id="liveDuration"></span><span id="recordTime"></span><span id="liveCost" title="今回の通話のみ。検索・作業日記・履歴AIなどの料金は含みません"></span>
+  <a id="liveQuota" href="#dailyUsage" hidden></a>
+  <a id="liveSave" href="#records">保存待ちなし</a>
+</div>
+<main id="content" tabindex="-1">
+  <div class="workspace">
+    <section id="stageWrap">
+      <div id="previewFrame">
+        <div class="heading"><h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M12 18v3m-5 0h10"/></svg>通話の準備</h2>
+          <button id="checkDevices" data-jump="micDevice"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10a7 7 0 0 0 14 0m-7 7v5m-4 0h8"/></svg>マイク・カメラの確認</button>
+          <span id="previewWarning">画面全体を共有中・通知に注意</span>
+          <div class="chips">
+            <span class="chip state" id="stateChip" data-s="idle">待っています</span>
+            <span class="chip live hidden" id="liveBadge">画面を送信中</span>
+            <span class="chip quiet hidden" id="quietBadge">静かにモード</span>
+            <span class="chip rec hidden" id="recBadge">● 録画中</span>
+            <span class="chip timer hidden" id="timerChip"></span>
+          </div>
+          <button id="previewStop" class="danger">映像・録画を停止</button>
+          <div id="previewSizes" role="group" aria-label="共有プレビューの表示サイズ">
+            <button id="sizeNormal" aria-pressed="true" title="元の大きさに戻す（Esc）">標準</button>
+            <button id="sizeWide" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18M8 7l-5 5 5 5m8-10 5 5-5 5"/></svg>拡大</button>
+            <button id="sizeMax" aria-pressed="false"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>最大化</button>
+          </div>
+        </div>
+        <div class="stage" id="stage">
+          <video id="preview" autoplay muted playsinline></video>
+          <div class="off" id="previewOff">
+            <img src="/coach.svg" alt="">
+            <strong id="welcome">画面を共有して、声で相談</strong>
+            <span id="guide">「はじめる」を押して、タブ・ウィンドウ・画面全体から選び、マイクを許可してください。</span>
+          </div>
+          <div class="caption pos-bottom size-m" id="caption" tabindex="0" role="button" aria-controls="transcript" title="クリックすると、これまでの発言を見られます"></div>
+        </div>
+        <div class="warnbar" role="alert" id="warn"></div>
+        <div class="searching" id="searching">ヘルプを調べています…</div>
+      </div>
+      <div id="videoSpecs">
+      <div id="captureInfo" class="small" hidden></div>
+      <div id="sentVideo" class="small" hidden></div>
+      <div id="localCopyStatus" class="small" hidden></div>
+      <div id="recordEstimate" class="small" hidden></div>
+      <div id="sendQuality" class="small" role="status" hidden></div>
+      </div>
+      <label id="resumeOption" hidden><input type="checkbox" id="resumeMonitor" autocomplete="off"> 再接続時にこの画面全体の共有を自動再開する（録画中なら録画も再開）</label>
+      <section id="handoffPanel" hidden>
+        <label for="handoffText"><strong>前回からの引き継ぎ</strong>　編集できます</label>
+        <textarea id="handoffText" rows="5" maxlength="1500" autocomplete="off"></textarea>
+        <p class="small">機密情報を取り除いてください。チェックすると「はじめる」でこの内容を OpenAI に送ります。</p>
+        <label><input type="checkbox" id="useHandoff" autocomplete="off"> 次の通話に引き継ぐ</label>
+        <button id="dropHandoff">破棄</button>
+      </section>
+      <nav id="startOverview" aria-label="開始前の設定を確認・変更">
+        <div class="startOption">
+          <button data-jump="shareFirst"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3m-4 0h8"/></svg><span>画面共有</span><strong id="startSource"></strong></button>
+          <button type="button" role="switch" id="quick-shareFirst" aria-controls="shareFirst" aria-label="開始時に画面を共有" aria-checked="true" disabled></button>
+        </div>
+        <div class="startOption">
+          <button data-jump="autoRec"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4" fill="currentColor"/></svg><span>自動録画</span><strong id="startRecording"></strong></button>
+          <button type="button" role="switch" id="quick-autoRec" aria-controls="autoRec" aria-label="共有中は自動で録画" aria-checked="true" disabled></button>
+        </div>
+        <button data-jump="storageSettings"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7V5q0-2 2-2h5l3 3h8q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7M2 10h20"/></svg><span>保存先</span><strong id="startDestination"></strong></button>
+      </nav>
+      <p id="limitNotice" class="limitNotice" role="status" hidden></p>
+      <div id="dock">
+      <div class="row">
+        <button id="start" class="primary big" disabled>はじめる</button>
+        <a id="continueWork" class="actionLink" href="/history#continue" target="_blank" rel="noopener"><svg aria-hidden="true" class="icon" viewBox="0 0 24 24"><path d="M3 6v5h5M3 11a9 9 0 1 1 2 7M12 7v5l3 2"/></svg>前回の続きから<span class="sr">（新しいタブ）</span></a>
+        <span class="meter"><span id="meter">利用時間：— 秒</span><span id="cost" title="画面の状態から計算した目安です。ヘルプの検索、日記、手順書の分は含みません。">（1分 約$0.05〜0.07）</span></span>
+        <button id="stop" class="danger big" disabled>おわる</button>
+        <button id="rec" disabled title="共有映像と、あなたとコーチの声を録画します">録画</button>
+        <button id="pauseRec" hidden>一時停止</button>
+      </div>
+      <div class="row sources" role="group" aria-label="共有映像">
+        <strong class="dockLabel">映像</strong>
+        <button id="screen" disabled>画面を共有</button>
+        <button id="camera" aria-haspopup="dialog" disabled>カメラを選ぶ</button>
+        <button id="addCamera" hidden>画面にカメラを追加</button>
+        <button id="removeCamera" hidden>カメラだけ停止</button>
+        <button id="stopVideo" disabled>映像を止める</button>
+      </div>
+      <div id="overlayLive" hidden>
+        <div id="overlayControls" class="row">
+          <label>配置 <select id="overlayMode">
+            <option value="inset">小窓</option><option value="split">左右分割</option>
+          </select></label>
+          <button id="overlaySwap" type="button">映像を入れ替え</button>
+          <button id="overlayReset" type="button">初期配置に戻す</button>
+          <label>小窓の位置 <select id="overlayPosition">
+            <option value="br">右下</option><option value="bl">左下</option>
+            <option value="tr">右上</option><option value="tl">左上</option>
+            <option value="free" disabled>自由配置</option>
+          </select></label>
+          <label>大きさ <select id="overlaySize">
+            <option value="18">小</option><option value="26" selected>中</option><option value="36">大</option>
+          </select></label>
+          <span class="small" id="overlayDescription" role="status"></span>
+        </div>
+      </div>
+      <div class="row tools" role="group" aria-label="コーチへの指示と小窓">
+        <button id="bookmark" disabled title="現在の位置を文字起こしに記録します">★ 目印を付ける</button>
+        <button id="next" class="ask" disabled title="いまの画面で、次に押す場所を聞きます">次はどこ？</button>
+        <button id="quiet" aria-pressed="false" disabled title="押すと、話しかけるまでコーチが黙ります">静かにして</button>
+        <button id="fixMic" class="danger hidden">マイクをつなぎ直す</button>
+        <button id="pip" class="hidden" title="字幕とボタンを、ほかのタブの上に浮かぶ小さな窓に出します">小窓を出す</button>
+      </div>
+
+      <div id="storageAlert" class="hidden">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7V5q0-2 2-2h5l3 3h8q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7M2 10h20"/></svg>
+        <span id="saveHint" role="status"></span>
+        <button id="chooseStorage" aria-controls="storageSettings">保存先を設定</button>
+      </div>
+      <section id="accessRecovery" hidden aria-labelledby="accessHeading">
+        <h3 id="accessHeading">再ログインを待っています</h3>
+        <p>マイク・映像・録画を停止しました。元の利用者でログインし、このタブに戻ってください。再開時は直近の発言を引き継ぎます。映像は再度選んでください。</p>
+        <div class="row">
+          <a href="/signed-in" target="_blank" rel="noopener">ログインを確認 ↗</a>
+          <button id="resumeAccess" class="primary" aria-describedby="accessMessage">本人確認後に音声で再開</button>
+        </div>
+        <p id="accessMessage" role="status"></p>
+      </section>
+      <div id="netAlert" class="hidden">
+        <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 3 2 20h20ZM12 9v5m0 3v.5"/></svg>
+        <span id="netText" role="status"></span>
+        <a href="/signed-in" target="_blank" rel="noopener">ログインを確認 ↗</a>
+      </div>
+      <p class="status" id="status" role="status">準備しています…</p>
+      <div id="inputWarning" class="small" role="status"></div>
+      <div id="spaceWarning" class="small" role="status"></div>
+      <p class="status" id="videoStatus" role="status"></p>
+    </div>
+    <div class="notice"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2 3 6q0 12 9 16 9-4 9-16ZM8 12l3 3 5-6"/></svg><span>共有映像は OpenAI に送られます。個人情報やパスワード、API キーが映らない範囲を選んでください。画面全体を選ぶと送信前に確認が表示されます。</span></div>
+    </section>
+    <section class="records" id="records" tabindex="-1">
+      <div id="results" hidden>
+        <h2>会話の結果</h2>
+        <p id="resultTime"></p>
+        <ul id="resultFiles"></ul>
+        <p id="resultNotice" role="status"></p>
+        <div class="row"><a href="/history" target="_blank" rel="noopener">履歴・手順書を開く ↗</a>
+        <button id="again">次の会話を準備</button></div>
+      </div>
+      <div class="heading"><h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 2h10l5 5v15H5ZM14 2v6h6M9 12h7M9 16h5"/></svg>今回の記録</h2><strong id="saveState" role="status">保存待ちなし</strong></div>
+      <div class="row">
+        <button id="saveText" disabled>文字起こしを保存</button>
+        <button id="makeDiary" disabled>作業日記をつくる</button>
+        <button id="openStorage" aria-controls="storageSettings">保存先を設定</button>
+      </div>
+      <label class="small"><input type="checkbox" id="keepDiary" autocomplete="off"> 日記と会話の控えをこの端末に残す（作業履歴から再開・削除）</label>
+      <div id="diaryProgress" class="small" role="status"></div>
+      <button id="stopDiary" hidden>この部分の後で停止</button>
+      <details id="outstanding" hidden><summary>未保存・保存エラーの一覧</summary><ul id="outstandingList"></ul></details>
+      <span class="small" id="queueInfo"></span>
+      <div id="manualTransfers" aria-label="再送信の進捗" role="region"></div>
+      <p id="recoveryStatus" role="status"></p>
+      <details id="health">
+        <summary>通信・保存の診断 <span id="healthSummary"></span></summary>
+        <p id="healthState"></p>
+        <p id="videoHealth" class="small"></p>
+        <p id="videoLoad" class="small" hidden></p>
+        <div id="videoTrend" hidden>
+          <label for="trendMetric">映像の推移</label>
+          <select id="trendMetric">
+            <option value="fps">送信フレームレート</option>
+            <option value="sentKbps">送信ビットレート</option>
+            <option value="rttMs">往復時間</option>
+            <option value="lossPercent">パケット損失率</option>
+            <option value="availableKbps">推定送信帯域</option>
+            <option value="encodeMs">エンコード時間</option>
+            <option value="drawFps">合成の描画頻度</option>
+            <option value="drawMs">合成の描画時間</option>
+          </select>
+          <small id="trendRange"></small>
+          <div id="trendChart" aria-hidden="true">
+            <svg viewBox="0 0 300 70" preserveAspectRatio="none">
+              <path d="M0 5H300M0 35H300M0 65H300" stroke="var(--line)"/>
+              <path id="trendPath" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
+            </svg>
+          </div>
+          <small id="trendSummary"></small>
+        </div>
+        <div class="row">
+          <button id="probeHealth">ログインと設定を確認</button>
+          <a href="/signed-in" target="_blank" rel="noopener">ログインを確認 ↗</a>
+        </div>
+        <p id="healthResult" role="status"></p>
+        <small>確認は設定の読み取りだけです。保存や再送は行いません。</small>
+        <ol id="healthList" aria-label="このタブの障害と復旧の履歴"></ol>
+        <div class="row">
+          <button id="saveHealth">診断結果を保存（JSON）</button>
+          <button id="clearHealth">診断履歴を消去</button>
+        </div>
+        <small>障害・復旧は直近40件、映像の推移は最後の測定から最大5分間を診断結果に含めます。会話内容やファイル名、利用者IDは含みません。</small>
+      </details>
+      <div id="transferBox" hidden>
+        <h2>R2 保存待ち</h2>
+        <ul id="transferList"></ul>
+        <small>録画は停止後にダウンロードできます。中止は選択したファイルの R2 送信だけに適用されます。</small>
+      </div>
+      <p id="draftStatus" class="small"></p>
+      <p id="rescueIndexNotice" role="status"></p>
+      <p id="cleanupNotice" role="status"></p>
+      <button id="showSent" hidden>端末に残った送信済みファイルを表示</button>
+      <p id="rescueStatus" role="status"></p>
+      <div id="rescueChecks"></div>
+      <div id="rescueBox" hidden>
+        <h2>端末に残っている一時保存ファイル</h2>
+        <div class="row">
+          <label id="rescueSessionLabel" hidden>会話 <select id="rescueSession"><option value="">すべての会話</option></select></label>
+          <label>表示 <select id="rescueFilter">
+            <option value="all">すべて</option><option value="ready">再送信対象</option>
+            <option value="local">PC用の録画</option><option value="sent">R2送信済み</option><option value="draft">下書き</option><option value="partial">未完了の動画</option>
+            <option value="unverified">照合不可</option>
+          </select></label>
+          <label>種類 <select id="rescueType">
+            <option value="all">すべて</option><option value="text">字幕・文字起こし</option>
+            <option value="vtt">字幕のみ</option><option value="md">文字起こしのみ</option>
+            <option value="video">動画のみ</option>
+          </select></label>
+          <button id="rescueRefresh">一覧を更新</button>
+          <button id="diagnose" aria-describedby="diagnosisHint">表示中の控えを診断</button>
+          <button id="diagnoseStop" hidden>診断を停止</button>
+        </div>
+        <p id="diagnosisHint" class="small">端末内で保存時の内容と照合します。送信・削除は行いません。再生の可否や R2 の保存状況は対象外です。</p>
+        <progress id="diagnosisProgress" aria-label="診断の進捗" hidden></progress>
+        <p id="diagnosisStatus" role="status"></p>
+        <p id="rescueTotal" role="status"></p>
+        <div id="rescueRefreshInfo" hidden>
+          <span id="rescueRefreshStatus" class="small" role="status"></span>
+          <button id="rescueRefreshStop">一覧の照合を停止</button>
+        </div>
+        <p id="rescueRestored" class="small" role="status" hidden></p>
+        <p id="rescueOffline" role="status" class="small" hidden>オフラインのため一括再送を開始できません。接続が戻ったら、選択を確認して再送信してください。</p>
+        <div id="rescueTools" hidden>
+          <label><input type="checkbox" id="rescueAll" /> 表示中の再送信対象をすべて選択</label>
+          <span id="rescueSelected" aria-live="polite"></span>
+          <label><input type="checkbox" id="rescueSmallFirst" /> 容量の小さい順に再送信</label>
+          <details id="rescuePlan" hidden>
+            <summary>送信予定と順番を確認</summary>
+            <ol id="rescueOrder"></ol>
+            <button id="rescueClear">選択をすべて解除</button>
+          </details>
+          <button id="rescueSend" class="primary" disabled>選択したファイルを再送信</button>
+          <button id="rescueStop" hidden>このファイルの後で停止</button>
+          <progress id="rescueProgress" aria-label="再送信が完了したファイル数" hidden></progress>
+        </div>
+        <p id="rescueEmpty" hidden>該当するファイルがありません。</p>
+        <small>容量はファイルの内容を合計した目安です。R2 に再送信すると同名のファイルを上書きします。ダウンロードだけでは一時保存は消えません。</small>
+        <ul id="rescueList"></ul>
+      </div>
+    <div id="diaryBox" class="hidden" style="margin-top:12px">
+      <h2>作業日記</h2>
+      <div id="diaryText"></div>
+      <div class="row" style="margin-top:6px"><button id="copyDiary">日記をコピー</button></div>
+    </div>
+    <h2 style="margin-top:12px">保存したもの</h2>
+    <ul id="savedList"><li>まだありません</li></ul>
+
+    </section>
+  </div>
+  <aside id="panel">
+    <section id="settings">
+      <h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 7h3m6 0h9M3 17h9m6 0h3M12 7a3 3 0 1 1-6 0 3 3 0 1 1 6 0M18 17a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>セッション設定</h2>
+      <nav class="quickNav" aria-label="設定項目"><button data-jump="project">基本</button><button data-jump="advanced">詳細</button><button data-jump="dailyUsage">利用状況</button></nav>
+      <div class="quick">
+        <div class="row">
+            <label for="project">案件名 <small>任意</small></label><input id="project" data-setting maxlength="64" placeholder="顧客名・プロジェクト名" style="flex:1;min-width:10em">
+          </div>
+        <div class="row">
+            <label for="focus">いまやりたいこと <small>任意</small></label>
+            <input id="focus" data-setting maxlength="200" placeholder="例：S3 のバケットを非公開にしたい" style="flex:1; min-width:14em" />
+          </div>
+        <div class="row" id="micOptions">
+          <label for="micDevice">通話・録画のマイク</label>
+          <select id="micDevice" autocomplete="off"><option value="">ブラウザーの既定</option></select>
+          <button id="micRefresh">マイクを許可して一覧を更新</button>
+          <div id="deviceTests">
+            <button type="button" id="testMic">マイクをテスト</button>
+            <button type="button" id="testCamera" aria-haspopup="dialog">カメラを確認</button>
+            <meter hidden id="testLevel" min="0" max="1" aria-label="テスト中の入力レベル"></meter>
+            <span id="testMessage" class="small" role="status"></span>
+          </div>
+          <span id="micStatus" class="small" role="status"></span>
+        </div>
+        <div class="row"><label><input type="checkbox" id="shareFirst" data-setting checked /> 開始時に画面を共有</label></div>
+        <div class="row"><label><input type="checkbox" id="autoRec" data-setting checked /> 共有中は自動で録画</label></div>
+      </div>
+      <button id="backToStart" data-jump="start">通話の準備に戻る ↑</button>
+      <h3 class="subheading" id="advanced">詳細設定</h3>
+      <details id="storageSettings"><summary><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7V5q0-2 2-2h5l3 3h8q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7M2 10h20"/></svg>保存先と録画<small id="storageLabel"></small></summary>
+        <div><div class="row">
+            <label><input type="checkbox" id="saveLocal" data-setting checked /> このパソコンのフォルダ</label>
+            <button id="pickFolder" type="button">フォルダを選ぶ</button>
+            <span class="small" id="folderName">まだ選んでいません</span>
+          </div>
+          <div class="row"><label><input type="checkbox" id="saveR2" data-setting /> 自分の Cloudflare R2</label><span class="small" id="r2Note"></span></div>
+          <div class="copyOption" id="pcCopyOption">
+          <label><input type="checkbox" aria-describedby="pcCopyHint" id="keepLocalRecording" autocomplete="off" disabled /> PC フォルダだけに保存するとき、録画をこのブラウザにも一時保存</label>
+          <p class="small" id="pcCopyHint">オンにすると、このサイトの保存データを自動削除から保護するようブラウザーに要求します。このタブでのみ有効です。動画だけを途中保存し、フォルダ保存成功時に削除します。中断時は手動削除まで残り、R2 には送りません。空き容量が必要です。未完了の動画は再生できない場合があります。共有端末ではオフにしてください。</p>
+          </div>
+          <div class="copyOption" id="r2CopyOption">
+          <label><input type="checkbox" aria-describedby="pendingHint" id="keepPending" autocomplete="off" /> このタブで R2 送信待ちのファイルを端末に一時保存</label>
+          <p class="small" id="pendingHint">オンにすると、このサイトの保存データを自動削除から保護するようブラウザーに要求します。録画中の動画と字幕、会話中の文字起こしを途中保存します。文字起こしの自動保存をオフにすると、その会話の文字起こしの下書きは削除されます。未完了の動画は再生できないことがあります。送信成功・送信中止・手動削除までブラウザに残ります。共有端末ではオフにしてください。</p>
+          </div>
+          
+          <p id="persistStatus" class="small" role="status"></p>
+          <div class="row"><label for="split">録画の分割間隔</label><select id="split" data-setting>
+            <option value="10">10分</option><option value="5">5分</option><option value="15">15分</option><option value="30">30分</option><option value="0">時間で分割しない</option>
+          </select><span class="small">PC フォルダ・R2 保存時は、時間分割がオフでも約200 MiBで次の動画に切り替えます。未保存の合計が400 MiBに達すると停止します。</span></div>
+          <label><input type="checkbox" id="compactRecording" data-setting checked /> メモリ節約のため、約96 MiBでも次の動画に切り替える（分割時のみ）</label>
+          <div class="row"><label><input type="checkbox" id="autoText" data-setting checked /> 文字起こしを自動で保存する（フォルダは30秒、R2は60秒ごとと終了時）</label></div>
+          <p class="small">会話ごとに日時とUUIDのフォルダを作り、録画（webm か mp4）・字幕（vtt）・文字起こし（transcript.md）・作業日記（diary.md）を置きます。どちらも選ばないときは、ダウンロードで受け取れます。フォルダへの保存は Chrome・Edge のパソコン版で使えます。</p></div>
+      </details>
+      <details id="coachSettings"><summary><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14q2 0 2 2v11q0 2-2 2h-9l-6 4v-4q-2 0-2-2V5q0-2 3-2M7 9h10M7 13h6"/></svg>コーチの話し方・検索先</summary>
+        <div><div class="row">
+            <label for="site">サイト・アプリ名（任意）</label>
+            <input id="site" data-setting maxlength="60" placeholder="例：Excel、Finder、AWS" style="flex:1; min-width:12em" />
+          </div>
+          <div class="row">
+            <label for="os">操作する OS</label>
+            <select id="os" data-setting><option value="">指定しない</option><option>Windows</option><option>macOS</option></select>
+          </div>
+          <div class="row">
+            <label for="level">あなたの慣れ</label><select id="level" data-setting></select>
+            <label for="talk">話しかけ方</label><select id="talk" data-setting></select>
+          </div>
+          
+          <div class="row">
+            <label for="voice">声</label><select id="voice" data-setting></select>
+            <label for="eagerness">返事の早さ</label>
+            <select id="eagerness" data-setting>
+              <option value="low">ゆっくり（low）</option>
+              <option value="medium" selected>ふつう（medium）</option>
+              <option value="high">早め（high）</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="searchPreset">分からないときに調べる先</label><select id="searchPreset" data-setting></select>
+          </div>
+          <div class="row hidden" id="domainsRow">
+            <label for="searchDomains">調べるドメイン</label>
+            <input id="searchDomains" data-setting maxlength="1000" placeholder="例：docs.github.com, help.figma.com" style="flex:1; min-width:14em" />
+          </div></div>
+      </details>
+      <details id="videoSettings"><summary><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 4h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V6q0-2 2-2M12 18v3m-5 0h10"/></svg>画質と映像の送信</summary>
+        <div><div class="row">
+            <label for="quality">送り方</label>
+            <select id="quality" data-setting>
+              <option value="sharp" selected>文字をくっきり（最大 1920×1080・毎秒 2 コマ）</option>
+              <option value="normal">ふつう（最大 1280×720・毎秒 5 コマ）</option>
+            </select>
+          </div>
+          <div class="row">
+            <label><input id="adaptiveQuality" type="checkbox" data-setting checked aria-describedby="qualityHint"> 通信状況と処理負荷に合わせて送信画質を自動調整</label>
+          </div>
+          <p id="qualityHint" class="small">画面共有と同時配信で、回線の悪化や映像処理の遅れが続くと送信画質を下げ、安定すると段階的に戻します。録画とカメラ単独の送信は変わりません。</p>
+          <div class="row">
+            <label for="autoVideoOff">画面が変わらないとき映像を止める</label>
+            <select id="autoVideoOff" data-setting>
+              <option value="0">止めない</option>
+              <option value="15">15 秒</option>
+              <option value="20" selected>20 秒</option>
+              <option value="30">30 秒</option>
+              <option value="60">60 秒</option>
+            </select>
+          </div>
+          <div class="row"><label><input type="checkbox" id="resumeOnSpeech" data-setting checked /> 止めているとき、話しかけたら映像を再開する</label></div>
+          <p class="small">画面が止まっているあいだは送らないので、料金が音声だけの分（$0.05/分）になります。</p></div>
+      </details>
+      <details id="timeSettings"><summary><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l3 2"/></svg>時間と料金</summary>
+        <div><div class="row">
+            <label for="timer">終了タイマー</label>
+            <select id="timer" data-setting>
+              <option value="0">なし</option><option value="5">5 分</option><option value="10">10 分</option>
+              <option value="15">15 分</option><option value="20">20 分</option><option value="30">30 分</option><option value="60">60 分</option>
+            </select>
+            <label for="warnAt">知らせる時間</label>
+            <select id="warnAt" data-setting>
+              <option value="0">なし</option><option value="5">5 分</option><option value="10" selected>10 分</option>
+              <option value="15">15 分</option><option value="20">20 分</option><option value="30">30 分</option>
+            </select>
+          </div>
+          <div class="row">
+            <label for="idleEnd">使っていないとき自動でおわる</label>
+            <select id="idleEnd" data-setting>
+              <option value="0">おわらない</option><option value="5">5 分</option><option value="10" selected>10 分</option>
+              <option value="20">20 分</option><option value="30">30 分</option>
+            </select>
+          </div>
+          <p class="small">あなたの声も画面の変化もないまま、この時間がたつと会話をおえます。1 分前に知らせるので、続けるときは話しかけるか、このページをクリックしてください。</p>
+          <div class="row">
+            <label><input type="checkbox" id="standby" data-setting /> 節約モード（話しかけるまで待機）</label>
+            <select id="standbyIdle" aria-label="節約モードで待機に入るまでの時間" data-setting>
+              <option value="15">15 秒で待機</option>
+              <option value="30" selected>30 秒で待機</option>
+              <option value="60">60 秒で待機</option>
+            </select>
+          </div>
+          <p class="small">節約モードでは、話しかけるまでコーチは話しません（画面が変わっただけでは起きません）。待機中は料金が安くなります。</p>
+          <div class="row"><label><input type="checkbox" id="autoReconnect" data-setting checked /> 切れたら自動でつなぎ直す（3 回まで。画面全体は通常、切断時に共有を停止）</label></div><p class="small">料金の目安（1分あたり）<br>音声のみ $0.05 ／ 映像あり $0.07 ／ 待機中 $0.02<br>ヘルプの検索には別途料金がかかります。</p></div>
+      </details>
+      <details id="displaySettings"><summary><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 12Q12-4 22 12 12 28 2 12M15 12a3 3 0 1 1-6 0 3 3 0 1 1 6 0"/></svg>字幕とその他の設定</summary>
+        <div><div class="row">
+            <label for="captionSize">字幕の大きさ</label>
+            <select id="captionSize" data-setting><option value="s">小</option><option value="m" selected>中</option><option value="l">大</option></select>
+            <label for="captionPos">字幕の位置</label>
+            <select id="captionPos" data-setting><option value="bottom" selected>下</option><option value="top">上</option></select>
+          </div>
+          <div class="row"><label><input type="checkbox" id="keepAwake" data-setting checked /> 会話中は画面を消さない</label></div>
+          <div class="row"><label><input type="checkbox" id="devMode" data-setting /> 開発者向けの表示（イベントログ・接続確認）</label></div></div>
+      </details>
+
+      <div id="dailyUsage" aria-labelledby="quotaTitle">
+        <div class="quotaHead"><strong id="quotaTitle">今日の利用状況</strong>
+          <button id="quotaRefresh" type="button">更新</button>
+        </div>
+        <div id="limitText" class="meter">利用枠を確認しています…</div>
+        <div id="quotaBars"></div>
+        <div id="usageNotice" role="status"></div>
+        <p id="quotaAlert" role="status"></p>
+        <div id="quotaCost" class="small" hidden></div>
+        <div id="budgetAlert" role="status"></div>
+        <details id="costPanel" hidden>
+          <summary>通話料金・月間予算</summary>
+          <div class="costTools">
+            <select id="costScope" aria-label="集計対象" hidden><option value="user">あなた</option><option value="global">全員合計</option></select>
+            <button id="costRefresh" type="button">料金を更新</button>
+          </div>
+          <strong id="costHeadline"></strong>
+          <p id="costBreakdown"></p>
+          <label for="costBudget">月間予算（米ドル）</label>
+          <input id="costBudget" type="number" min="0" max="99999999" step="0.01" placeholder="未設定">
+          <progress id="budgetBar" aria-label="月間予算の使用額" hidden></progress>
+          <p class="small">このブラウザーに保存。0 または空欄で解除。80%・100% で通知し、通話は継続します。</p>
+          <div class="costTools">
+            <select id="costPeriod" aria-label="集計期間"></select>
+            <button id="costCsv" type="button" disabled>CSV保存</button>
+          </div>
+          <span id="costStatus" role="status"></span>
+          <div id="costChart"></div>
+          <p class="small">通話のみの概算です。内訳不明の時間、検索・日記・履歴AI、保存料は含みません。</p>
+        </details>
+      </div>
+    </section>
+    <section class="conversation">
+      <h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14q2 0 2 2v11q0 2-2 2h-9l-6 4v-4q-2 0-2-2V5q0-2 3-2M7 9h10M7 13h6"/></svg>会話の文字起こし</h2>
+      <div id="bookmarks" class="row" role="group" aria-label="今回の目印"></div>
+      <span class="sr" id="bookmarkNotice" role="status"></span>
+      <div id="findSpeech" role="search" aria-label="文字起こし内の検索">
+        <input type="search" id="speechQuery" placeholder="発言を検索" aria-label="発言を検索" autocomplete="off">
+        <output id="speechCount" for="speechQuery"></output>
+        <button id="prevSpeech" disabled aria-label="前の一致（Shift + Enter）">前へ</button>
+        <button id="nextSpeech" disabled aria-label="次の一致（Enter）">次へ</button>
+        <button id="latestSpeech">最新へ</button>
+      </div>
+      <div id="transcript" tabindex="0" role="region" aria-label="会話の文字起こし"></div>
+      <audio id="audio" autoplay></audio>
+    </section>
+    <details id="logBox" class="hidden">
+      <summary>開発者向け</summary>
+      <div>
+        <div class="row">
+          <button id="checkBtn">接続を確かめる（料金なし）</button>
+          <a id="adminLink" hidden href="/admin.html" target="_blank" rel="noopener">管理画面を開く</a>
+        </div>
+        <pre id="checkOut" class="small"></pre>
+        <div id="log"></div>
+      </div>
+    </details>
+
+  </aside>
+</main>
+
+<dialog id="cameraDialog" aria-labelledby="cameraTitle" aria-describedby="cameraNotice">
+  <div class="row">
+    <h2 id="cameraTitle">カメラを選ぶ</h2>
+    <button id="cameraStop" class="danger">映像・録画を停止</button>
+  </div>
+  <p id="cameraNotice"></p>
+  <div class="row">
+    <select id="cameraDevice" aria-label="使用するカメラ"></select>
+    <button id="cameraRefresh">一覧を更新</button>
+  </div>
+  <div class="row">
+    <label>画質 <select id="cameraQuality">
+      <option value="480">480p</option>
+      <option value="720" selected>720p（標準）</option>
+      <option value="1080">1080p</option>
+    </select></label>
+    <label><input id="cameraMirror" type="checkbox"> 手元の表示だけ左右反転</label>
+  </div>
+  <div id="overlayOptions" hidden></div>
+  <div class="stage">
+    <canvas id="overlayPreview" hidden></canvas>
+    <video id="cameraPreview" muted playsinline disablepictureinpicture></video>
+    <div class="off" id="cameraPlaceholder">ここに確認用の映像が表示されます</div>
+    <div class="chips"><span class="chip">手元のプレビュー</span></div>
+  </div>
+  <p id="cameraStatus" role="status"></p>
+  <p id="cameraSendHint" class="small">「共有開始」でこの映像を OpenAI に送信します。録画がオンの場合は新しい動画として保存します。</p>
+  <div class="row">
+    <button id="cameraCancel" autofocus>キャンセル</button>
+    <button id="cameraCheck">プレビュー</button>
+    <button id="cameraSend" class="primary" disabled>共有開始</button>
+  </div>
+</dialog>
+
+<dialog id="filePreview" aria-labelledby="filePreviewTitle" aria-describedby="filePreviewInfo">
+  <div class="heading">
+    <h2 id="filePreviewTitle"></h2>
+    <button id="filePreviewClose" autofocus>閉じる</button>
+  </div>
+  <p id="filePreviewInfo" class="small"></p>
+  <p id="filePreviewMessage" role="status"></p>
+  <video id="filePreviewVideo" controls playsinline preload="metadata" hidden></video>
+  <div id="filePreviewSubtitles" hidden>
+    <p class="small" id="filePreviewCueStatus" role="status"></p>
+    <input type="search" id="filePreviewSearch" aria-label="字幕を検索" placeholder="字幕を検索" autocomplete="off" hidden />
+    <div id="filePreviewCues" role="group" aria-label="発言一覧"></div>
+  </div>
+  <div id="previewFind" class="row" hidden>
+    <input type="search" id="previewQuery" aria-label="本文を検索" placeholder="本文を検索" autocomplete="off" spellcheck="false" />
+    <span id="previewMatches" class="small" role="status"></span>
+    <button id="previewPrev" disabled>前へ</button>
+    <button id="previewNext" disabled>次へ</button>
+  </div>
+  <pre id="filePreviewText" tabindex="0" hidden></pre>
+</dialog>
+
+<!-- 小窓に移す部品（ふだんは隠れている） -->
+<div id="miniHome">
+  <div class="mini" id="mini">
+    <div class="mstate" id="miniState">待っています</div>
+    <div class="msearch hidden" id="miniSearch">ヘルプを調べています…</div>
+    <div class="mini-info"><span id="miniTime"></span><span id="miniSave"></span></div>
+    <div class="mcap" id="miniCaption">コーチの発言がここに出ます。</div>
+    <div class="row">
+      <button id="miniMute" disabled>ミュート</button>
+      <button id="miniRec" disabled>録画</button>
+      <button id="miniPause" disabled>一時停止</button>
+    </div>
+    <div class="row">
+      <button id="miniNext" class="ask">次はどこ？</button>
+      <button id="miniQuiet" aria-pressed="false">静かにして</button>
+      <button id="miniVideo">映像を止める</button>
+    </div>
+  </div>
+</div>
+
+<script type="module" src="/main.mjs"></script>
+<script type="module" src="/interface.mjs"></script>
+</body>
+</html>

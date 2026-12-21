@@ -1,0 +1,12 @@
+# Local deployment settings and credentials
+/worker/wrangler.jsonc
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+.wrangler/
+node_modules/
+*.log
+.DS_Store
+Thumbs.db

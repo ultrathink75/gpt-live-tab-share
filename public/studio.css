@@ -1,0 +1,416 @@
+main {display:grid; grid-template-columns:minmax(0,1fr) clamp(338px,29vw,395px); gap:22px; align-items:start}
+.workspace,#panel {display:grid; gap:18px; min-width:0; grid-template-columns:minmax(0,1fr)}
+.heading {display:flex; flex-wrap:wrap; gap:6px; justify-content:space-between; align-items:center; margin-bottom:16px}
+.meter,#saveState {font-size:.8rem; font-weight:500; color:var(--muted)}
+.stage {border-radius:12px; min-height:260px; max-height:55vh; width:100%}
+.stage .off {
+  display:flex; flex-direction:column; justify-content:center; gap:8px; color:#cdcbe5;
+  background:radial-gradient(#b0a2ff21 .8px,transparent 1px) center/20px 20px,
+    radial-gradient(ellipse at 50% 44%,#403568 0%,transparent 66%),linear-gradient(135deg,#191832,#232141);
+}
+.off img {width:clamp(136px,24%,220px); max-height:42%}
+.off strong {font-size:clamp(1.2rem,1.85vw,1.65rem); color:white; letter-spacing:.04em}
+.off span {font-size:.86rem; max-width:29em; text-wrap:balance}
+#cameraDialog .chips {inset:14px 14px auto}
+.heading .chips {position:static; flex:1; min-width:0; gap:6px; flex-wrap:wrap}
+.heading .chip {display:inline-flex; align-items:center; gap:5px; padding:4px 9px; font-weight:600}
+.heading .chip.live {background:var(--soft); color:var(--accent)}
+.heading .chip.rec {background:color-mix(in srgb,var(--danger) 10%,var(--panel)); color:var(--danger)}
+.heading .chip.timer {background:var(--bg); color:var(--text)}
+.heading .chip.state::before {margin:0}
+#stageWrap:not(:has(#stop:enabled)) .heading .chips,
+#stageWrap:has(#stop:enabled) .heading h2 {display:none}
+.chip.state[data-s=idle] {background:var(--bg); color:var(--text)}
+.chip.state::before {content:""; display:inline-block; border-radius:50%; width:7px; height:7px; background:currentColor; margin-right:7px; vertical-align:2px}
+#previewFrame .warnbar,#previewFrame .searching {
+  position:static; transform:none; margin:8px 0 0; font-size:.82rem;
+  line-height:1.55; padding:8px 12px; border-radius:8px;
+}
+#previewFrame .warnbar {color:var(--text); background:color-mix(in srgb,var(--warn) 21%,var(--panel)); border-left:4px solid #cc8a00}
+#previewFrame .searching {background:var(--soft); color:var(--accent)}
+#dock {display:flex; flex-wrap:wrap; gap:10px; align-items:center; margin-top:16px}
+#dock .row {margin:0}
+#dock:has(#stop:enabled) .meter,#dock:not(:has(#stop:enabled)) :is(#rec,#next,#quiet) {display:none}
+#dock .meter {display:flex; flex-wrap:wrap; align-items:center; gap:2px; font-variant-numeric:tabular-nums}
+#dock .dockLabel {font-size:.8rem; color:var(--muted); margin-right:4px}
+#dock .sources button {min-height:38px; padding:7px 11px}
+#stopVideo {margin-left:auto}
+#videoSpecs {display:flex; flex-wrap:wrap; column-gap:15px; justify-content:space-between; font-variant-numeric:tabular-nums}
+#videoSpecs .small {margin-top:7px}
+#dock .sources {gap:7px}
+#dock #next:enabled {background:var(--go); color:white}
+#dock #start {min-width:176px}
+#dock:not(:has(#stop:enabled)) .row:first-child {gap:14px}
+#stageWrap {min-width:0}
+body:not([data-phase=done]) #dock:not(:has(#stop:enabled)) #meter {display:none}
+body[data-phase=live] .bar-inner {min-height:52px; padding-block:6px}
+body[data-phase=live] main {padding-top:14px}
+#dock:has(#stop:enabled) #stop {background:var(--panel); color:var(--danger); border-color:var(--line); box-shadow:none}
+#dock:has(#stop:enabled) #stop:hover {background:var(--danger); color:white}
+#dock button {min-height:44px}
+#dock .big {min-width:144px; font-size:1rem; box-shadow:0 3px 8px #573fc61f}
+#dock:has(#stop:enabled) #start,#stop:disabled,#dock:not(:has(#stop:enabled)) .sources {display:none}
+#start::before {content:""; border:6px solid transparent; border-left:10px solid currentColor; border-right:none}
+#stop::before {content:""; width:11px; height:11px; border-radius:2px; background:currentColor}
+#rec::before {content:""; width:10px; height:10px; border:2px solid currentColor; border-radius:50%}
+#rec:enabled::before {color:var(--danger); background:currentColor}
+button.on {background:var(--soft); border-color:var(--accent); color:var(--accent)}
+#rec.on {border-color:var(--danger)}
+#pip::before {content:""; width:15px; height:11px; border:1.6px solid; border-radius:3px; background:linear-gradient(currentColor,currentColor) bottom 2px right 2px/7px 5px no-repeat}
+#dock .tools {margin-left:auto}
+.sources {order:1; width:100%; padding-top:10px; border-top:1px solid var(--line)}
+.status {width:100%; margin:0; order:2; font-size:.8rem; line-height:1.65}
+.status:empty,#limitText:empty {display:none}
+.notice {display:flex; gap:9px; color:var(--muted); font-size:.78rem; background:var(--bg); padding:11px 13px; border-radius:9px; margin-top:13px}
+.notice svg {width:17px}
+#settings h2 {margin-bottom:17px}
+#settings #micOptions {grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:6px}
+#micDevice,#micStatus {grid-column:1/-1}
+#settings #micRefresh {grid-area:1/2; min-height:28px; padding:3px 6px; font-size:.73rem; box-shadow:none; color:var(--accent); background:var(--soft); border:0}
+#micOptions,#settings .quick .row:has(#autoRec) {padding-block:10px; border-top:1px solid var(--line)}
+#settings .quick .row:has(#autoRec) {padding-bottom:0}
+.quick {margin-bottom:16px}
+.quick .row {display:grid; grid-template-columns:minmax(0,1fr); gap:5px; margin-bottom:13px}
+.quick small {font-size:.71rem; font-weight:400; color:var(--muted); margin-left:4px}
+#settings label {font-size:.85rem; font-weight:500}
+#settings select,#settings input:not([type=checkbox]) {width:100%; min-width:0!important; background:var(--bg)}
+#settings label:has(input) {cursor:pointer}
+.quick label:has(input) {display:flex; flex-direction:row-reverse; align-items:center; justify-content:space-between; min-height:30px}
+.quick .row:has(input[type=checkbox]) {margin:4px 0}
+.quick input[type=checkbox] {
+  appearance:none; width:38px; height:22px; border:0; padding:3px; border-radius:15px; background:var(--muted); margin:0;
+}
+.quick input:checked {background:var(--go)}
+.quick input::before {content:""; display:block; background:white; width:16px; height:16px; border-radius:50%}
+.quick input:checked::before {transform:translateX(16px)}
+.quick input:disabled {opacity:.6; cursor:not-allowed}
+#settings details {border-top:1px solid var(--line); margin:0}
+#settings summary {display:flex; align-items:center; gap:10px; padding:14px 0; font-weight:600; list-style:none; font-size:.89rem}
+summary::-webkit-details-marker {display:none}
+#settings summary .icon {width:18px; color:var(--muted)}
+#settings summary::after {content:""; width:7px; height:7px; border:solid var(--muted); border-width:0 1.6px 1.6px 0; transform:rotate(45deg); margin:0 5px 4px auto}
+#settings details[open] summary::after {transform:rotate(225deg); margin-bottom:0}
+#settings details[open] summary,#settings summary:hover {color:var(--accent)}
+#settings details > div {margin:0 0 16px}
+#settings details .row {flex-direction:column; align-items:stretch; gap:6px; margin-bottom:12px}
+#settings .small {line-height:1.7}
+#limitText {border-top:1px solid var(--line); padding-top:14px}
+#openStorage {color:var(--accent); margin-left:auto; background:var(--soft); border-color:transparent}
+#storageAlert:not(.hidden) {display:flex; align-items:center; gap:10px; order:2; width:100%; padding:10px 12px; border:1px solid var(--accent); border-radius:9px; background:var(--soft); color:var(--text); font-size:.82rem; line-height:1.65}
+#storageAlert span,#netAlert span {flex:1}
+#netAlert:not(.hidden) {display:flex; align-items:center; gap:10px; order:1; width:100%; padding:10px 12px; border:1px solid var(--danger); border-radius:9px; font-size:.82rem; line-height:1.65}
+#netAlert .icon {color:var(--danger)}
+#netAlert a {flex:none; font-weight:600}
+#storageAlert button {flex:none; color:var(--accent)}
+/* 会話中は保存先を変えられないので、案内をしまう */
+#dock:has(#stop:enabled) #storageAlert {display:none}
+#cost {margin-left:2px}
+/* 会話が始まったら、文字起こしを設定より上に出す。おわったあとも読めるよう、そのままにする */
+main:is(:has(#stop:enabled),:has(#transcript > *)) .conversation {order:-1}
+#transcript {margin-top:14px; height:clamp(220px,40vh,520px); font-size:.875rem}
+#transcript:empty {height:auto; padding:28px 12px; background:var(--bg); border-radius:10px; text-align:center; color:var(--muted)}
+#transcript:empty::after {content:"会話が始まると、ここに発言が表示されます。"}
+#savedList {font-size:.84rem}
+@media(max-width:1100px){
+  #dock .tools {margin-left:0}
+  #dock button {padding-inline:10px}
+  #dock .big {min-width:116px}
+}
+@media(max-width:930px){
+  main {grid-template-columns:minmax(0,1fr); gap:16px}
+  .workspace,#panel {display:contents}
+  #stageWrap {order:-2}
+  #settings {order:-1}
+  main:is(:has(#stop:enabled),:has(#transcript > *)) #settings {order:0}
+}
+@media(max-width:650px){
+  .off img {width:120px}
+  .stage .off {padding:36px 12px 12px}
+  .off strong {font-size:1.06rem}
+  .off span {font-size:.78rem}
+  #dock .row,.records .row {width:100%}
+  #storageAlert:not(.hidden),#netAlert:not(.hidden) {flex-wrap:wrap}
+  #storageAlert span,#netAlert span {flex:1 1 70%}
+  #dock button,.records .row button {flex:auto; font-size:.82rem; padding:8px}
+  #dock .big {flex:2; font-size:.96rem}
+  .heading {margin-bottom:10px}
+  .heading .chips {flex-basis:100%; order:1}
+  .heading .chip {padding:3px 6px; font-size:.7rem}
+  #stageWrap:has(#stop:enabled) #previewFrame:not([data-size=max]) #previewSizes {margin-left:auto}
+  #stageWrap:has(#stop:enabled) #previewFrame:not([data-size=max]) h2 {display:flex}
+  #previewFrame:not([data-size=max]) #liveBadge {display:none}
+  .heading h2 {font-size:.9rem; gap:5px}
+  .heading .icon {width:17px}
+  #dock .dockLabel {display:none}
+  #dock .meter {font-size:.73rem; justify-content:center; flex:1 1 auto}
+  #dock #start {width:100%; min-width:0; white-space:nowrap; flex:none}
+  #dock:not(:has(#stop:enabled)) .row:first-child {flex-direction:column}
+  #dock .sources button {font-size:.78rem; padding:6px}
+  #stageWrap:has(#stop:enabled) #previewFrame:not([data-size=wide]) #stage:has(#previewOff.hidden) {min-height:0}
+  #videoSpecs .small {font-size:.69rem}
+  #storageAlert .icon {display:none}
+  #dock #storageAlert #chooseStorage {width:100%; min-height:36px}
+  #dock:not(:has(#stop:enabled)) .tools:has(#pip.hidden) {display:none}
+  .notice {padding:9px}
+}
+@media(forced-colors:active){
+  .quick input[type=checkbox] {appearance:auto}
+  .quick input::before {display:none}
+}
+#storageLabel:not(:empty) {font-weight:500; padding:1px 7px; background:var(--soft); color:var(--accent); border-radius:6px}
+
+/* 通話中はどこまでスクロールしても録画・マイク・保存状況を確認できる */
+#liveBar {
+  position:sticky; top:0; z-index:5; display:flex; align-items:center; flex-wrap:wrap;
+  justify-content:center; gap:8px 18px; padding:9px 3%; background:var(--panel);
+  border-bottom:1px solid var(--line); box-shadow:var(--shadow);
+  font-size:.85rem; font-variant-numeric:tabular-nums;
+}
+#liveSource,#mute.on {color:var(--accent); font-weight:650}
+#inputLevel {width:68px; height:16px; margin-left:-10px}
+#recordTime {font-weight:650}
+#recordTime.recording,.failure {color:#b62944}
+#liveSave {text-underline-offset:4px}
+#records {scroll-margin-top:140px}
+#results {margin-bottom:20px; padding-bottom:12px; border-bottom:1px solid var(--line)}
+#results h2 {font-size:1.22rem}
+#resultTime {color:var(--accent); font-weight:600}
+#resultFiles {padding:12px 16px; max-height:32vh; overflow:auto; background:var(--bg); border-radius:10px; list-style:none; font-size:.86rem}
+#resultFiles li + li {margin-top:6px}
+#again {margin-left:auto}
+body[data-phase=live] .notice, body[data-phase=live] #openStorage {display:none}
+body[data-phase=live] #transcript {height:clamp(210px,38vh,440px)}
+body[data-phase=done] #records {order:-3}
+body[data-phase=done] .stage {display:none}
+body[data-phase=done] #stageWrap .heading h2 {display:none}
+body[data-phase=done] #stageWrap:has(#stop:enabled) .stage {display:block}
+body[data-phase=idle] #settings {order:-1}
+.mini-info {display:flex; justify-content:space-between; flex-wrap:wrap; gap:4px; font-size:.76rem; color:var(--accent)}
+.mini .mcap {min-height:42px}
+.mini .row {flex-wrap:wrap}
+.mini button {min-height:36px}
+@media(max-width:650px){
+  #liveBar {font-size:.75rem; gap:5px 10px; padding:7px}
+  #inputLevel {width:40px; margin-left:0}
+  #mute {padding:5px 7px; min-height:34px; font-size:.77rem}
+  #resultTime {font-size:.85rem}
+  body[data-phase=live] #transcript {height:32vh}
+}
+@media(prefers-color-scheme:dark){
+  #recordTime.recording,.failure {color:var(--danger)}
+}
+#resultNotice:empty {display:none}
+#resultNotice {font-size:.86rem; color:var(--accent)}
+
+/* 通信待ちのファイルは保存済みの履歴とは分けて表示する。 */
+#transferBox, #rescueBox {margin-block:14px; padding:14px; background:var(--bg); border-radius:12px}
+#transferBox h2, #rescueBox h2 {font-size:.9rem}
+:is(#transferList, #rescueList) {list-style:none; padding:0; margin:0; font-size:.83rem; font-variant-numeric:tabular-nums}
+:is(#transferList, #rescueList) li {padding:10px 0; border-bottom:1px solid var(--line)}
+:is(#transferList, #rescueList) li:last-child {border:0}
+:is(#transferList, #rescueList) li div {display:flex; flex-wrap:wrap; gap:6px}
+:is(#transferList, #rescueList) button {margin-top:6px; padding:7px 10px; min-height:36px; font-size:.8rem}
+:is(#transferList, #rescueList) button:first-child {color:var(--accent)}
+#transferBox small, #rescueBox small {color:var(--muted)}
+#recoveryStatus, #rescueStatus {font-size:.84rem; color:var(--accent)}
+#draftStatus:empty, #recoveryStatus:empty, #rescueStatus:empty {display:none}
+#rescueBox .row {display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-top:10px}
+#rescueTotal {font-size:.86rem; font-variant-numeric:tabular-nums; margin:8px 0; font-weight:600}
+#rescueEmpty {font-size:.85rem; color:var(--muted)}
+#rescueList li {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:3px 12px}
+#rescueList li > span {font-weight:600}
+#rescueList li > small, #rescueList li > div {grid-column:1/-1}
+#rescueList li > small {font-size:.78rem}
+#rescueList button:last-child {color:var(--danger)}
+#rescueTools {display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:10px 0; padding:10px; background:var(--panel); border-radius:10px; font-size:.83rem}
+#rescueTools label, #rescueList li > label {display:flex; align-items:center; gap:7px; cursor:pointer}
+#rescueTools input, #rescueList input {margin:0; flex-shrink:0}
+#rescueSelected {color:var(--muted); font-variant-numeric:tabular-nums}
+#rescuePlan {width:100%; min-width:0; margin:0; border-block:1px solid var(--line)}
+#rescuePlan summary {cursor:pointer; padding:10px 0; color:var(--accent); font-weight:600; list-style:none}
+#rescuePlan summary::before {content:"＋"; margin-right:6px}
+#rescuePlan[open] summary::before {content:"−"}
+#rescueOrder {margin:0; padding-left:2em; max-height:32dvh; overflow:auto; font-variant-numeric:tabular-nums}
+#rescueOrder li {padding:8px 0; border-top:1px solid var(--line); overflow-wrap:anywhere}
+#rescueOrder small {display:block; margin-top:4px}
+#rescuePlan button {font-size:.78rem; min-height:36px; padding:6px 9px}
+#rescueOrder button {float:right; margin-left:6px}
+#rescueClear {margin:8px 0}
+#rescueProgress {width:100%; accent-color:var(--accent)}
+#rescueChecks > div {display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; margin:10px 0; padding:12px; background:var(--bg); border-radius:10px; font-size:.84rem}
+#rescueChecks span {grid-column:1/-1; overflow-wrap:anywhere; font-variant-numeric:tabular-nums}
+#rescueChecks progress {width:100%; accent-color:var(--accent)}
+#rescueChecks button {font-size:.8rem; min-height:36px; padding:6px 10px}
+#rescueList[inert] {opacity:.7}
+#rescueIndexNotice:empty, #cleanupNotice:empty {display:none}
+#rescueIndexNotice, #cleanupNotice {font-size:.85rem; padding:10px 12px; border-left:3px solid var(--accent); background:var(--soft)}
+#rescueList li[data-kind="sent"] strong {color:var(--accent)}
+
+#filePreview {
+  width:min(840px,94vw); max-height:90dvh; padding:clamp(14px,3vw,24px);
+  color:var(--text); background:var(--panel); border:1px solid var(--line);
+  border-radius:16px; box-shadow:0 12px 48px #0003;
+}
+#filePreview::backdrop {background:#101424a6}
+#filePreviewClose {flex-shrink:0}
+#filePreviewMessage {font-size:.86rem; color:var(--danger)}
+#filePreviewMessage:empty {display:none}
+#filePreviewVideo, #filePreviewText {display:block; width:100%; max-height:65dvh; margin:16px 0 0; border-radius:10px}
+#filePreviewVideo {background:#111}
+#previewFind {margin:12px 0 0}
+#previewFind[hidden] {display:none}
+#previewQuery {flex:1 1 13rem; min-width:0}
+#previewMatches {font-variant-numeric:tabular-nums; margin-right:auto}
+#filePreviewText mark {background:#ffe58a; color:#302100}
+#filePreviewText {overflow:auto; white-space:pre-wrap; overflow-wrap:anywhere; padding:16px; background:var(--bg); font:inherit; line-height:1.8}
+#filePreview:has(#filePreviewSubtitles:not([hidden])) video {max-height:40dvh}
+#filePreviewSubtitles {margin-top:12px}
+#filePreviewSearch {width:100%; margin-top:8px}
+#filePreviewCues {max-height:20dvh; overflow:auto; overscroll-behavior:contain; margin-top:6px}
+#filePreviewCues button {
+  width:100%; display:grid; grid-template-columns:auto 1fr; text-align:left; gap:12px;
+  border:0; border-radius:6px; box-shadow:none; font-weight:400; line-height:1.6; white-space:pre-wrap
+}
+#filePreviewCues button[hidden] {display:none}
+#filePreviewCues button span {color:var(--accent); font-variant-numeric:tabular-nums; font-size:.8rem}
+#filePreviewCues button[aria-current=true] {box-shadow:inset 3px 0 var(--accent); font-weight:600}
+#monitorWarning {color:var(--danger); font-weight:650}
+#resumeOption,#captureInfo {display:block; margin-top:8px}
+#diagnosisProgress {width:100%}
+#diagnosisStatus {font-size:.85rem;line-height:1.6}
+#rescueList .diagnostic {padding:6px 9px;border-left:3px solid var(--line);background:var(--panel)}
+#rescueList .diagnostic[data-result="ok"] {border-color:var(--accent)}
+#rescueList .diagnostic[data-result="broken"] {border-color:var(--danger);color:var(--danger);font-weight:600}
+#health {margin-block:12px; border:1px solid var(--line); border-radius:10px; padding:10px 12px; font-size:.84rem}
+#health summary {font-weight:600; list-style:none}
+#health summary::before {content:"＋"; margin-right:6px; color:var(--accent)}
+#health[open] summary::before {content:"−"}
+#healthSummary,#health small {display:block; color:var(--muted); font-size:.79rem; font-weight:400}
+#healthSummary {margin-left:1.5em}
+#health .row {display:flex; flex-wrap:wrap; gap:8px; margin-block:8px}
+#health button {font-size:.82rem; padding:6px 10px}
+#healthList {list-style:none; margin:8px 0; padding:0; max-height:18rem; overflow:auto}
+#healthList li {border-top:1px solid var(--line); padding:8px 0; font-variant-numeric:tabular-nums}
+#videoTrend {padding:10px; margin-block:10px; background:var(--bg); border-radius:8px; font-variant-numeric:tabular-nums}
+#videoTrend label {font-weight:600}
+#trendMetric {width:100%; min-width:0; margin:6px 0; font-size:inherit}
+#trendChart svg {display:block; width:100%; height:70px; color:var(--accent); margin:4px 0}
+#healthResult:empty,#healthList:empty {display:none}
+
+#cameraDialog {
+  width:min(34rem,94vw); max-height:92dvh; padding:clamp(14px,4vw,24px);
+  border:1px solid var(--line); border-radius:18px; color:var(--text);
+  background:var(--panel); font-size:.9rem;
+}
+#cameraDialog::backdrop {background:#10112899}
+#cameraDialog h2 {font-size:1.2rem; margin:0}
+#cameraDialog .row {gap:10px; margin:14px 0 0}
+#cameraDialog .row:first-child {margin-top:0; justify-content:space-between}
+#cameraDevice {flex:1 1 12rem; min-width:0}
+#cameraDialog .stage {margin-top:16px; max-height:36dvh; width:100%}
+#cameraStatus {color:var(--accent); margin:10px 0; line-height:1.5}
+#cameraCancel {margin-right:auto}
+.camera-mirror {transform:scaleX(-1)}
+
+/* 共有プレビューの表示サイズ */
+#previewFrame {scroll-margin-top:76px}
+#previewSizes {display:flex; padding:3px; background:var(--bg); border-radius:11px; margin-left:auto}
+#previewSizes button {min-height:34px; padding:5px 10px; gap:5px; font-size:.82rem; background:transparent; border-color:transparent; box-shadow:none}
+#previewSizes .icon {width:16px; height:16px; color:currentColor}
+#previewSizes button:hover {color:var(--accent)}
+#previewSizes [aria-pressed=true] {background:var(--panel); color:var(--accent); box-shadow:var(--shadow)}
+body[data-phase=done] #previewSizes,#previewStop,#previewWarning {display:none}
+body:has(#monitorWarning:not([hidden])) #previewFrame[data-size=max] #previewWarning {
+  display:inline; font-size:.82rem; font-weight:650; color:var(--danger);
+}
+main:has(#previewFrame[data-size=wide]) {width:100%; padding-inline:1.5%}
+main:has(#previewFrame[data-size=wide]) .workspace {display:contents}
+#stageWrap:has(#previewFrame[data-size=wide]) {grid-column:1/-1; order:-2; padding:12px}
+#previewFrame[data-size=wide] #stage {max-height:78dvh}
+body:has(#previewFrame[data-size=max]) {overflow:hidden; visibility:hidden}
+#previewFrame[data-size=max] {
+  visibility:visible; position:fixed; inset:0; z-index:100; width:100%; height:100dvh;
+  display:grid; grid-template-rows:auto minmax(0,1fr); grid-template-columns:minmax(0,1fr);
+  background:black;
+}
+#previewFrame[data-size=max] .heading {background:var(--panel); margin:0; padding:4px 10px}
+#previewFrame[data-size=max] :is(.warnbar,.searching) {margin:0; border-radius:0; max-height:25dvh; overflow:auto}
+#previewFrame[data-size=max] #stage {height:100%; min-height:0; max-height:none; aspect-ratio:auto; border-radius:0}
+body:has(#emergencyStop:not([hidden])) #previewFrame[data-size=max] #previewStop {
+  display:inline-flex; min-height:34px; font-size:.8rem; padding:4px 9px;
+}
+@media(max-width:720px){
+  #previewFrame[data-size=max] h2 {display:none}
+  #previewSizes button {padding-inline:7px}
+  #previewFrame {scroll-margin-top:130px}
+}
+
+#micOptions {grid-template-columns:minmax(0,1fr)}
+
+#micStatus:empty {display:none}
+#overlayLive {order:1; width:100%; background:var(--soft); border-radius:10px; padding:8px 12px}
+#overlayControls {font-size:.85rem; gap:12px}
+#overlayPreview {width:100%; height:100%; object-fit:contain}
+#overlayControls label {white-space:nowrap}
+#overlayControls button,#overlayControls select {min-height:36px; padding:6px 9px; font-size:.82rem}
+#overlayDescription {flex-basis:100%; margin:0}
+#overlayReset {margin-left:auto}
+.overlayDrag {
+  position:absolute; touch-action:none; cursor:grab; user-select:none; z-index:1;
+  border-radius:2px;
+}
+.overlayDrag:hover,.overlayDrag:focus-visible {outline:2px solid #a493ff; outline-offset:1px}
+.overlayDrag:active {cursor:grabbing}
+.overlayDrag:hover::after,.overlayDrag:focus-visible::after {
+  content:"✥"; position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%);
+  padding:1px 7px; border-radius:8px; background:#111b; color:white; font-size:20px;
+}
+
+
+
+@media(prefers-color-scheme:dark) {
+  .heading .chip.rec,#dock:has(#stop:enabled) #stop:not(:hover),#previewWarning,#monitorWarning,
+  #rec:enabled:not(:hover)::before {color:var(--danger)}
+}
+@media(prefers-reduced-motion:reduce) {
+  .searching::before,.mini .msearch::before {animation:none}
+}
+
+#dailyUsage {scroll-margin-top:150px; padding:12px; margin-bottom:15px; background:var(--bg); border-radius:12px; font-size:.84rem}
+#dailyUsage .quotaHead,#quotaBars label {display:flex; align-items:center; justify-content:space-between; gap:8px}
+#dailyUsage #limitText {padding:0; border:0; margin-top:5px}
+#quotaRefresh {min-height:30px; padding:4px 11px; color:var(--accent); font-size:.8rem}
+#quotaBars label {font-variant-numeric:tabular-nums; margin-top:6px; font-size:.8rem}
+#quotaBars progress {display:block; width:100%; height:9px; accent-color:var(--accent)}
+#quotaBars .near progress {accent-color:#be7300}
+#quotaBars .full progress {accent-color:var(--danger)}
+#quotaAlert {font-size:.8rem; margin:8px 0 0; font-weight:600}
+#quotaAlert:empty,#videoHealth:empty {display:none}
+#quotaCost {margin-top:8px; padding-top:6px; border-top:1px solid var(--line)}
+#liveQuota {color:var(--accent); font-weight:600; font-variant-numeric:tabular-nums}
+#liveQuota.near,#quotaAlert {color:var(--danger)}
+@media(prefers-color-scheme:dark){#liveQuota.near,#quotaAlert {color:var(--danger)}}
+
+#dailyUsage #costPanel {margin-top:10px}
+#costPanel .costTools {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:6px; margin-bottom:10px}
+#costPanel button,#costPanel select,#costBudget {min-height:34px; max-width:100%; padding:5px 8px; font-size:.82rem}
+#costBudget {width:100%; margin:4px 0}
+#costPanel progress {width:100%; height:9px; accent-color:var(--accent)}
+#costHeadline,#costChart {font-variant-numeric:tabular-nums}
+#budgetAlert:not(:empty) {margin-top:8px; color:var(--danger); font-weight:600}
+#costChart {max-height:300px; overflow:auto; margin-top:6px}
+#costChart div {padding:9px 3px; border-top:1px solid var(--line)}
+#costChart strong {display:flex; justify-content:space-between}
+#costChart small,#costStatus {color:var(--muted); font-size:.78rem}
+#deviceTests {grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
+#deviceTests button {flex:1;min-height:36px;font-size:.8rem;padding:6px}
+#testLevel,#testMessage {width:100%}
+#testMessage:empty,#inputWarning:empty,#spaceWarning:empty {display:none}
+#inputWarning,#spaceWarning {color:var(--danger);font-weight:600;margin-top:6px}
+#sentVideo,#recordEstimate {font-variant-numeric:tabular-nums}
+#handoffPanel {padding:14px;background:var(--soft);border-radius:12px;margin-block:12px}
+#handoffText {display:block;width:100%;font:inherit;resize:vertical;margin:8px 0}
+#bookmarks:empty,#diaryProgress:empty {display:none}
+#bookmarks {max-height:7rem;overflow:auto;margin-block:6px}
+#bookmarks button {font-size:.8rem;padding:4px 8px;min-height:32px}
+#transcript .marked {background:var(--soft);color:var(--accent);font-weight:bold}

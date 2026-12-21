@@ -1,0 +1,72 @@
+:root {
+  color-scheme: light dark;
+  --bg:#f5f6fb; --panel:#fff; --text:#212239; --muted:#656981; --line:#e1e3ee;
+  --accent:#6041d6; --go:#6244df; --soft:#f1eeff; --danger:#bc334d; --warn:#ffd56c;
+  --you:#edf2ff; --ai:#f2efff; --ink:var(--text);
+  --shadow:0 3px 12px #25214906,0 1px 2px #25214905;
+}
+@media(prefers-color-scheme:dark){
+  :root {
+    --bg:#12131d; --panel:#1c1e2c; --text:#f2f1ff; --muted:#b1b5cd; --line:#35384d;
+    --accent:#bfafff; --soft:#342b55; --you:#243553; --ai:#362d52;
+  }
+}
+* {box-sizing:border-box}
+body,body.admin {
+  margin:0; padding:0; max-width:none; background:var(--bg); color:var(--text);
+  font:15px/1.6 system-ui,-apple-system,"Hiragino Sans","Noto Sans JP",sans-serif;
+  overflow-wrap:anywhere;
+}
+header {display:block; padding:0; background:var(--panel); border-bottom:1px solid var(--line)}
+.bar-inner,main {width:min(100%,1400px); margin:auto; padding:24px 3%}
+.bar-inner {display:flex; align-items:center; gap:14px; min-height:70px; padding-block:12px}
+h1,h2 {display:flex; align-items:center; gap:10px; font-size:1rem; margin:0; font-weight:700}
+h1 {font-size:1.22rem; letter-spacing:.02em}
+h1::before {content:""; width:35px; height:35px; background:url(/brand.svg) center/contain no-repeat}
+.icon {width:20px; height:20px; flex:none; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; color:var(--accent)}
+a {color:var(--accent)}
+header a,button,select,input,textarea {
+  color:var(--text); background:var(--panel); border:1px solid var(--line); border-radius:9px;
+  max-width:100%; font:inherit; font-size:.875rem; padding:9px 12px; min-height:40px;
+}
+header a,button {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; font-weight:600;
+  cursor:pointer; text-decoration:none; line-height:1.45; box-shadow:0 1px 2px #1d194908;
+}
+[hidden] {display:none!important}
+header a {margin-left:auto; font-size:.84rem}
+header a:hover,button:enabled:hover,button[aria-current=true],button.ask:enabled {
+  background:var(--soft); color:var(--accent); border-color:var(--accent);
+}
+button.primary,button.danger,.admin button {color:white; background:var(--go); border-color:transparent}
+button.danger {background:var(--danger)}
+button:is(.primary,.danger):enabled:hover {background:var(--go); color:white; filter:brightness(1.12); border-color:transparent}
+button.danger:enabled:hover {background:var(--danger)}
+button:disabled {color:var(--muted); background:var(--bg); cursor:not-allowed; opacity:.78}
+:focus-visible {outline:3px solid var(--accent); outline-offset:3px}
+input[type=checkbox] {min-height:0; width:17px; height:17px; flex:none; accent-color:var(--go); vertical-align:middle; cursor:pointer}
+input::placeholder,textarea::placeholder {color:var(--muted)}
+summary {cursor:pointer}
+section,.admin .wrap,.admin #today,#logBox {
+  background:var(--panel); border:1px solid var(--line); box-shadow:var(--shadow); border-radius:16px; padding:20px;
+}
+.admin main {max-width:1100px}
+.admin h2 {margin:26px 0 10px}
+.admin th,.admin td {padding:12px}
+.admin .bar {background:var(--go)}
+#intro {background:#232044; color:white; text-align:center; padding:52px 8%}
+#intro img {width:180px}
+#intro h2 {justify-content:center}
+#intro .hint {color:#d2cfea}
+#removal {border-color:var(--danger)}
+#stats:empty {display:none}
+@media(max-width:650px){
+  .bar-inner,main {padding:12px}
+  .bar-inner {min-height:60px; gap:6px; flex-wrap:wrap}
+  h1 {font-size:1rem; gap:6px}
+  h1::before {width:28px; height:28px}
+  header a {font-size:.75rem; padding:7px 8px}
+  #stats {order:3; width:100%}
+  section {padding:14px; border-radius:13px}
+  input,select,textarea {font-size:16px}
+}

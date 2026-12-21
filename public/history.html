@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>作業履歴・手順書｜画面コーチ</title>
+<link rel="stylesheet" href="/history.css">
+<link rel="icon" href="/brand.svg">
+<link rel="stylesheet" href="/theme.css">
+<link rel="stylesheet" href="/interface.css">
+</head>
+<body class="history">
+<a href="#content" class="skip">本文へ移動</a>
+<header><div class="bar-inner"><h1>作業履歴</h1><span id="stats" role="status" aria-atomic="true"></span><a href="/">← 画面コーチに戻る</a><div class="utilities">
+<button id="appearance" aria-haspopup="dialog" aria-label="表示設定とキーボード操作" title="表示設定とキーボード操作"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="currentColor" d="M12 3a9 9 0 0 0 0 18Z"/></svg><span>表示設定</span></button></div></div></header>
+<div id="aiBar" hidden><span id="aiProgress" role="status"></span> <button id="aiStop">応答待ちを中止</button></div>
+<div id="listBar" hidden><span id="listProgress" role="status"></span> <button id="cancelList">一覧の読み込みを中止</button></div>
+<main id="content" tabindex="-1">
+<aside>
+<section>
+<h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M2 7V5q0-2 2-2h5l3 3h8q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7M2 10h20"/></svg>記録を開く</h2>
+<div class="row" id="historyLocations"><button id="local"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M12 18v3m-4 0h8"/></svg>PCのフォルダ</button><button id="cloud"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 18a5 5 0 0 1 0-10 7 7 0 0 1 13 2 4 4 0 1 1 0 8Z"/></svg>自分のR2</button></div>
+<details><summary>R2 の読み込み範囲</summary>
+<label>年または年月（例 202612）<input id="period" inputmode="numeric" maxlength="6" placeholder="空欄で全期間"></label>
+<label class="pinChoice"><input type="checkbox" id="paged">500ファイルずつ開く（古い順）</label>
+</details>
+<button hidden id="fetchMore">R2 の続きを読み込む</button>
+<small id="partialList"></small>
+<input hidden type="file" webkitdirectory multiple id="fallback">
+<p class="hint" id="notice" role="status">PC の記録は端末内で開きます。AI の利用時には対象のテキストを OpenAI に送ります。</p>
+<small id="projectProgress" role="status"></small>
+<div id="filtersArea" hidden>
+<label>記録の絞り込み<input type="search" id="keyword" placeholder="日時・案件・会話のキーワード"></label>
+<label>案件<select id="filter"><option value="">すべて</option></select></label>
+<div class="historyDates">
+<label>開始日<input type="date" id="fromDate"></label>
+<label>終了日<input type="date" id="toDate"></label>
+</div>
+<label class="pinChoice"><input type="checkbox" id="onlyPinned"> ピン留めのみ</label>
+<div class="row">
+<button id="searchAll" class="primary" hidden>全文を検索</button>
+<button id="cancelSearch" hidden>検索を中止</button>
+<button id="clearFilters" hidden>絞り込みを解除</button>
+</div>
+<small id="searchState" role="status"></small>
+<small id="recordingSize"></small>
+<button id="measureSize" hidden>録画の容量を確認</button>
+<details id="capacityPanel"><summary>集計と大容量の録画</summary>
+<label>グループ<select id="groupBy"><option value="month">月別</option><option value="year">年別</option><option value="project">案件別</option></select></label>
+<label>録画の合計が指定以上（MiB）<input id="large" type="number" min="0" placeholder="制限なし"></label>
+<pre id="breakdown"></pre>
+<small id="listStats"></small>
+<button id="usageSample">R2 の使用量を端末に記録</button>
+<small>全期間の一覧を開いて記録します。ごみ箱と管理用ファイルを除く直近30日分の測定値です。</small>
+<pre id="usageTrend" role="status"></pre>
+</details>
+<div id="list" role="group" aria-label="記録一覧"></div>
+<nav id="pages" aria-label="作業履歴のページ" hidden>
+<button id="prevPage">前へ</button><small id="pageInfo"></small><button id="more">次へ</button>
+</nav>
+</div>
+<div class="historyManage">
+<h2>記録の管理</h2>
+<details id="backupPanel">
+<summary>バックアップ・復元・照合</summary>
+<p class="hint">PC の保存先に録画を含む控えを作ります。案件を絞り込むとまとめて保存できます。復元時は coach- で始まる控えのフォルダを選び、次に復元先を選んでください。</p>
+<div class="row">
+<label><input type="checkbox" id="resumeBackup" autocomplete="off"> 中断したバックアップを再開（同じ対象で保存を押し、前回の coach- フォルダを選択）</label>
+<button id="backupOne">選択中の会話を保存</button>
+<button id="backupAll">一覧の全ページを保存</button>
+<button id="restoreBackup">PC に復元</button>
+<button id="compareFiles">選択中の R2 と PC を照合・補完</button>
+<button id="stopBackup" hidden>中止</button>
+</div>
+<small id="backupState" role="status"></small>
+</details>
+<details id="libraryPanel">
+<summary>端末の作業日記・報告書・旧版</summary>
+<p class="hint">このブラウザーの本人用の控えです。共有PCでは保存しないでください。元の記録を削除しても控えは残ります。</p>
+<label class="pinChoice"><input type="checkbox" id="keepVersions" autocomplete="off"> 手順書の保存前に旧版を残す</label>
+<button id="workLoad">控えを開く</button>
+<div id="workEditor" hidden>
+<select id="workList" aria-label="保存した控え"></select>
+<textarea id="workText" rows="9" aria-label="控えの編集"></textarea>
+<div class="row">
+<button id="workResume" hidden>日記を再開</button>
+<button id="workReview">TODO を再整理</button>
+<button id="workSave">別の版として保存</button>
+<button id="workExport">Markdown を保存</button>
+<button id="restoreDiary" hidden>元の会話に日記を保存</button>
+<button id="workApply" hidden>選択中の手順書に戻す</button>
+<button id="workRemove" class="danger">控えを削除</button>
+</div>
+</div>
+<small id="workStatus" role="status"></small>
+</details>
+<details id="trashPanel">
+<summary>R2 のごみ箱</summary>
+<p class="hint">復元すると「自分のR2」に戻ります。完全削除するまでファイルは R2 に残り、保管料金の対象です。</p>
+<label>完全削除までの保護期間（日）<input type="number" id="retention" min="0" max="3650" value="0"></label>
+<small>今後ごみ箱に移す記録に適用します。期間後も自動では削除しません。</small>
+<button id="trashLoad">ごみ箱を読み込む</button>
+<p id="trashStatus" class="hint" role="status"></p>
+<div id="trashList"></div>
+</details>
+<details>
+<summary>端末の下書きの管理</summary>
+<p class="hint">元の会話を削除しても、このブラウザーに保存した下書きは残ります。ご自身の案件名・手順書の控えだけをまとめて削除できます。</p>
+<button id="clearDrafts">端末の下書きを整理</button>
+<p id="clearStatus" class="hint" role="status"></p>
+</details>
+</div>
+</section>
+</aside>
+<article>
+<section id="intro">
+<img src="/coach.svg" alt="">
+<h2>作業を振り返る</h2>
+<p id="historyGuide">PC か R2 の記録から、会話を検索したり日報を作成したりできます。</p>
+</section>
+<nav id="historyTools" aria-label="作業履歴の操作">
+<button data-jump="libraryPanel"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14v18H5zM9 3v18m3-13h4m-4 4h3"/></svg>端末の控え<small>未完了の日記を再開・旧版を確認</small></button>
+<button data-jump="backupPanel"><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4h18v5H3zM5 9v11h14V9m-10 4h6"/></svg>バックアップ<small>記録を保存・復元・照合</small></button>
+</nav>
+<section id="noMatches" hidden>
+  <h2>一致する記録がありません</h2>
+  <p class="hint" role="status">期間や案件、ピン留めの条件を変更するか、キーワードを短くしてください。</p>
+  <button id="showAll" class="primary">すべての記録を表示</button>
+</section>
+<div hidden id="detail">
+<nav class="quickNav" aria-label="記録内の移動"><button data-jump="keyword">一覧を検索</button><button data-jump="manualSection">手順書</button><button data-jump="question">履歴に質問</button>
+<button data-jump="reports">日報・週報</button><button data-jump="libraryPanel">控え</button></nav>
+<section>
+<div class="row"><h2 id="title"></h2><small id="folder"></small><button id="pin" aria-pressed="false">ピン留め</button></div>
+<small id="pinNote" role="status"></small>
+<div class="drafts">
+<label><input type="checkbox" id="keepDrafts" autocomplete="off"> このタブで案件名・手順書の下書きを端末に自動保存</label>
+<small>再読み込み後の復元もオンにして確認できます。共有端末では使用を控えてください。画像はHTMLに保存してください。</small>
+<div class="row"><span class="hint" id="draftStatus" role="status"></span><button hidden id="refreshDrafts">下書き一覧を更新</button></div>
+<div id="draftList"></div>
+</div>
+<div class="row"><input aria-label="案件名" id="project" maxlength="64" placeholder="案件名" list="projects"><datalist id="projects"></datalist><button id="assign">案件を保存</button></div>
+<div id="message" role="status"></div>
+<button id="handoff">この作業の続きを相談する</button>
+<small>同じタブで会話画面を開きます。日記または記録の抜粋を確認・編集してから送信できます。</small>
+<div hidden class="conflict" id="projectConflict"></div>
+<div id="player">
+<div class="row"><select id="clip" aria-label="録画を選択"></select><a id="get" download>動画を保存</a></div>
+<video controls preload="metadata" playsinline id="movie" aria-label="選択した会話の録画"></video>
+<div class="row"><button id="capture">この場面を手順書に追加</button><span class="hint">字幕を押すと該当位置に移動します</span></div>
+<div id="cues"></div>
+</div>
+<details><summary>作業日記</summary><pre id="diary"></pre></details>
+<details><summary>文字起こし</summary><pre id="transcript"></pre></details>
+</section>
+<section id="manualSection">
+<h2>操作手順書</h2>
+<label>手順書の形式<select id="manualTemplate">
+<option value="standard">標準の操作手順書</option>
+<option value="checklist">作業チェックリスト</option>
+<option value="trouble">トラブル対応手順</option>
+</select></label>
+<div id="shots"></div>
+<p class="hint">生成時に、この会話の文字起こし・日記・字幕の抜粋と画像の説明をOpenAIに送ります。AI利用料がかかります。画像は端末内で合成します。</p>
+<div class="row"><button class="primary" id="generate">AIで手順書を作成</button><button id="save">本文を履歴に保存</button><button id="export">画像付きHTMLを保存</button></div>
+<p role="status" id="manualStatus"></p>
+<div hidden class="conflict" id="manualConflict"></div>
+<textarea aria-label="手順書の本文" id="manual" rows="14" placeholder="ここで本文を編集できます。[画像1] のような記号を独立した行に置くと、その位置に画像が入ります。"></textarea>
+<p class="hint">生成結果は確認してからご利用ください。本文は manual.md に保存できます。画像はHTMLにのみ保存されます。書き出し前に機密情報の映り込みをご確認ください。</p>
+</section>
+<section hidden id="removal">
+<h2>記録をごみ箱へ移動</h2>
+<p class="hint">この会話の録画・字幕・文字起こし・日記・手順書を、自分の R2 のごみ箱へまとめて移動します。あとから復元できます。PCのフォルダにある記録は消えません。</p>
+<button id="protect">削除保護</button><button class="danger" id="remove">ごみ箱へ移動</button>
+<p role="status" id="removeStatus"></p>
+</section>
+</div>
+<div id="historyActions">
+<section>
+<h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M5 3h14q2 0 2 2v11q0 2-2 2h-9l-6 4v-4q-2 0-2-2V5q0-2 3-2M7 9h10M7 13h6"/></svg>履歴に質問する</h2>
+<textarea aria-label="履歴への質問" rows="3" id="question" maxlength="500" placeholder="前回、保存エラーをどう解決した？"></textarea>
+<p class="hint">絞り込んだ履歴のうち、質問の言葉と一致した最大8件の抜粋をOpenAIへ送ります。送る記録は実行前に確認できます。AI利用料がかかります。</p>
+<button class="primary" id="ask" disabled>AIで検索</button>
+<div id="answer" role="status"></div><div id="sources"></div>
+</section>
+<section id="reports">
+<h2><svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M3 5h18v16H3zM3 10h18M8 3v4m8-4v4M7 14h3m4 0h3M7 17h3"/></svg>日報・週報</h2>
+<label>対象日<input type="date" id="reportDate"></label>
+<label>種類<select id="reportKind"><option value="daily">日報</option><option value="weekly">週報（月曜〜日曜）</option></select></label>
+<p class="hint">一覧の絞り込みと指定期間の両方に一致する記録を使います。送信前に対象を確認できます。AI 利用 1 回分です。</p>
+<button id="makeReport" class="primary" disabled>報告書を作成</button>
+<small id="reportStatus" role="status"></small>
+<textarea hidden id="reportText" rows="12" aria-label="報告書の編集"></textarea>
+<button id="keepReport" hidden>端末の履歴に保存</button>
+<button id="saveReport" hidden>Markdown を保存</button>
+</section>
+</div>
+</article>
+</main>
+<script type="module" src="/history.js"></script>
+<script type="module" src="/interface.mjs"></script>
+</body>
+</html>

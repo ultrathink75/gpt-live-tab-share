@@ -1,0 +1,72 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  // 初回のみこのファイルを wrangler.jsonc にコピーし、以後はコピー先を編集します。
+  "name": "gpt-live-tab-share",
+  "main": "src/entry.ts",
+  "durable_objects": {
+    "bindings": [{ "name": "FOLDERS", "class_name": "FolderCoordinator" }]
+  },
+  "migrations": [
+    { "tag": "v1-folder-coordinator", "new_sqlite_classes": ["FolderCoordinator"] }
+  ],
+  "compatibility_date": "2026-12-19",
+
+  // ページ（index.html・admin.html）。ページと API の両方で Access の JWT を検証する
+  "assets": {
+    "directory": "../public",
+    "binding": "ASSETS",
+    "run_worker_first": true
+  },
+
+  // 手順 5 と 8 で ID を入れてから、次の 8 行の先頭の // を外します。
+  // "federated_credentials": [
+  //   {
+  //     "binding": "OPENAI",
+  //     "provider": "openai",
+  //     "identity_provider_id": "<Identity Provider ID>",
+  //     "service_account_id": "<Service account ID>"
+  //   }
+  // ],
+
+  // 利用記録（1日の上限・使いすぎの知らせ・管理画面）に使う D1。
+  // npx wrangler d1 create gpt-live-tab-share で作り、出てきた database_id を入れてから、コメントを外してください（DEPLOY.md の手順 6）。
+  // なくても会話はできます（上限と管理画面が使えないだけです）。
+  // "d1_databases": [
+  //   { "binding": "DB", "database_name": "gpt-live-tab-share", "database_id": "<database_id>" }
+  // ],
+
+  // 録画・文字起こし・作業日記を自分の R2 にも置くときに使うバケット（DEPLOY.md の手順 7）。
+  // npx wrangler r2 bucket create <好きな名前> で作り、bucket_name を入れてから、コメントを外してください。
+  // なくても会話はでき、パソコンのフォルダへの保存は使えます。
+  // "r2_buckets": [
+  //   { "binding": "STORE", "bucket_name": "gpt-live-recordings" }
+  // ],
+
+  "vars": {
+    // 調べもの（Web 検索）を受け持つ裏のモデル
+    "BACKEND_MODEL": "gpt-6.3-astra",
+    // 作業日記を書くモデル（空なら BACKEND_MODEL と同じ）
+    "DIARY_MODEL": "",
+    // R2 に置くときの、キーの先頭（このフォルダの下だけに書きます）
+    "STORE_PREFIX": "live-tab-share/",
+    // 1 日の上限（0 なら上限なし）。D1 があるときだけ効きます
+    "DAILY_MAX_MINUTES": "60",
+    "DAILY_MAX_SESSIONS": "20",
+    "DAILY_MAX_AI": "30",
+    // user は利用者ごと、global は全員で共有
+    "LIMIT_SCOPE": "user",
+    // true にすると DB 未設定でも新規の会話・AI 処理を停止
+    "REQUIRE_D1": "false",
+    // 管理者の /api/config の userId をカンマ区切りで設定。空欄は管理画面を無効化
+    "ADMIN_USER_IDS": "",
+    // 「1日」の区切りに使うタイムゾーン
+    "TIMEZONE": "Asia/Tokyo",
+    // Cloudflare Access の必須設定（DEPLOY.md の手順 4）
+    // 例: "myteam.cloudflareaccess.com" と、Access のアプリの「Application Audience (AUD) Tag」
+    "ACCESS_TEAM_DOMAIN": "",
+    "ACCESS_AUD": ""
+  },
+
+  // URL にファイル名やアップロード ID が含まれるため、自動の呼び出しログは無効化
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+}
